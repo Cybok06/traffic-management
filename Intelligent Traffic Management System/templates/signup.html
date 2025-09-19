@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Join TrafficWatch • Create your account</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Create a TrafficWatch account to see live traffic and get alerts." />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="icon" href="/favicon.ico" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Join TrafficWatch" />
+  <meta property="og:description" content="See live congestion, trending incidents, and road status." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1501706362039-c06b2d715385?q=80&w=1200&auto=format&fit=crop" />
+
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --brand:#0ea5e9; --brand-dark:#0369a1; --ink:#0f172a; --muted:#64748b;
+      --bg:#f8fafc; --card:#ffffff; --radius:1.25rem;
+      --success:#16a34a; --warning:#eab308; --danger:#dc2626;
+    }
+    html,body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+    .btn-brand{background:var(--brand);border-color:var(--brand);}
+    .btn-brand:hover{background:var(--brand-dark);border-color:var(--brand-dark);}
+    .shadow-soft{box-shadow:0 10px 30px rgba(2,6,23,.08);}
+    .card{border:0;border-radius:var(--radius);background:var(--card);}
+    .link-muted{color:var(--muted);text-decoration:none}
+    .link-muted:hover{color:var(--ink)}
+    .min-vh-90{min-height:90vh}
+    .bg-hero{
+      background-image:
+        linear-gradient(rgba(2,6,23,.3), rgba(2,6,23,.4)),
+        url("https://images.unsplash.com/photo-1485463611174-f302f6a5c1c9?q=80&w=1600&auto=format&fit=crop");
+      background-size:cover;background-position:center;
+    }
+    .brand-badge{background:rgba(14,165,233,.12);color:var(--brand);border-radius:999px;padding:.35rem .7rem;font-weight:600;}
+    .form-floating>.form-control:focus{border-color:var(--brand); box-shadow:0 0 0 .2rem rgba(14,165,233,.25)}
+    .password-meter{height:.5rem;background:#e5e7eb;border-radius:999px;overflow:hidden}
+    .password-meter>span{display:block;height:100%;width:0;transition:width .25s}
+    .strength-1{background:#ef4444}.strength-2{background:#f59e0b}.strength-3{background:#10b981}.strength-4{background:#0ea5e9}
+    .form-hint{font-size:.9rem;color:var(--muted)}
+    .required::after{content:" *"; color:var(--danger)}
+    /* Submit button state helpers */
+    .btn-progress .btn-text{opacity:.0}
+    .btn-progress .btn-spinner{display:inline-block !important}
+    .btn-success-state{background:var(--success)!important;border-color:var(--success)!important}
+    .btn-spinner{display:none}
+    /* dark */
+    html[data-theme="dark"]{--ink:#e5e7eb; --muted:#94a3b8; --bg:#0b1220; --card:#0f172a;}
+    html[data-theme="dark"] body{background:var(--bg); color:var(--ink);}
+  </style>
+</head>
+<body>
+  <nav class="navbar bg-body border-bottom">
+    <div class="container">
+      <a href="/" class="navbar-brand fw-bold d-flex align-items-center gap-2">
+        <i class="bi bi-traffic-cone-fill text-warning"></i> TrafficWatch
+        <span class="brand-badge d-none d-sm-inline">Beta</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a href="/" class="btn btn-outline-secondary btn-sm d-none d-sm-inline"><i class="bi bi-arrow-left"></i> Back</a>
+        <button id="themeToggle" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-moon-stars"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-lg-5">
+    <div class="row g-4 align-items-stretch min-vh-90">
+      <!-- Left: Hero / images -->
+      <div class="col-lg-6 order-lg-2">
+        <div class="h-100 rounded-4 bg-hero shadow-soft position-relative overflow-hidden">
+          <div class="position-absolute bottom-0 start-0 p-3 p-lg-4 text-white">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success"><i class="bi bi-broadcast-pin"></i> Live</span>
+              <small>Community traffic updates</small>
+            </div>
+            <h3 class="fw-bold">See & share what’s happening on the road</h3>
+            <p class="mb-0">Join thousands tracking congestion, roadworks, and weather impacts in real time.</p>
+          </div>
+        </div>
+        <div class="row g-3 mt-2">
+          <div class="col-6">
+            <img class="rounded-4 shadow-soft w-100" alt="Roadworks"
+                 src="https://images.unsplash.com/photo-1518459031867-a89b944bffe0?q=80&w=800&auto=format&fit=crop" loading="lazy">
+          </div>
+          <div class="col-6">
+            <img class="rounded-4 shadow-soft w-100" alt="City traffic"
+                 src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=800&auto=format&fit=crop" loading="lazy">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Form -->
+      <div class="col-lg-6 order-lg-1">
+        <div class="card shadow-soft h-100">
+          <div class="card-body p-4 p-lg-5">
+            <div class="mb-3">
+              <span class="brand-badge"><i class="bi bi-person-plus me-1"></i> Create account</span>
+            </div>
+            <h1 class="h3 fw-bold">Welcome! Let’s get you set up</h1>
+            <p class="form-hint">Already have an account? <a href="/signin" class="link-muted">Sign in</a></p>
+
+            <form id="signupForm" novalidate aria-live="polite">
+              <div class="row g-3">
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input type="text" id="username" class="form-control" placeholder="Username"
+                           required minlength="3" maxlength="24" autocomplete="username" pattern="^[A-Za-z0-9_]{3,24}$" autofocus />
+                    <label for="username" class="required">Username</label>
+                  </div>
+                  <div class="form-text">3–24 characters; letters, numbers, underscores allowed.</div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input type="tel" id="phone" class="form-control" placeholder="+233 54 123 4567" required autocomplete="tel" />
+                    <label for="phone" class="required">Phone number</label>
+                  </div>
+                  <div class="form-text">Include country code (e.g., +233 for Ghana). Only digits, spaces, + and dashes.</div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input type="password" id="password" class="form-control" placeholder="Password"
+                           required minlength="8" autocomplete="new-password" />
+                    <label for="password" class="required">Password</label>
+                  </div>
+                  <div class="password-meter mt-2" aria-hidden="true"><span id="meterFill"></span></div>
+                  <div id="strengthText" class="form-hint mt-1">Use 8+ chars with letters, numbers & symbols.</div>
+                  <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="showPw">
+                    <label class="form-check-label" for="showPw">Show password</label>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input type="password" id="confirm" class="form-control" placeholder="Confirm password" required autocomplete="new-password" />
+                    <label for="confirm" class="required">Confirm password</label>
+                  </div>
+                  <div id="confirmText" class="form-hint mt-1"></div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="terms" required>
+                    <label class="form-check-label" for="terms">
+                      I agree to the <a href="#" class="link-muted">Terms</a> and <a href="#" class="link-muted">Privacy Policy</a>.
+                    </label>
+                  </div>
+                </div>
+
+                <div class="col-12 d-grid">
+                  <button class="btn btn-brand text-white py-2 d-inline-flex align-items-center justify-content-center"
+                          type="submit" id="submitBtn">
+                    <span class="spinner-border spinner-border-sm me-2 btn-spinner" role="status" aria-hidden="true"></span>
+                    <span class="btn-text"><i class="bi bi-person-check me-1"></i> Create account</span>
+                  </button>
+                </div>
+
+                <div class="col-12">
+                  <div id="formAlert" class="alert d-none" role="alert"></div>
+                </div>
+              </div>
+            </form>
+
+            <hr class="my-4">
+            <div class="small text-muted">
+              By creating an account you consent to receiving essential notifications about road conditions and account security.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-top py-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="text-muted">© <span id="year"></span> TrafficWatch</div>
+      <a href="/" class="link-muted">← Back to home</a>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="toaster" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="toastBody">Action complete.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const current = localStorage.getItem('theme');
+    if (current) document.documentElement.setAttribute('data-theme', current);
+    themeToggle?.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+
+    // Toast helper
+    const toastEl = document.getElementById('toaster');
+    const toastBody = document.getElementById('toastBody');
+    const showToast = (msg) => {
+      toastBody.textContent = msg;
+      new bootstrap.Toast(toastEl, { delay: 2200 }).show();
+    };
+
+    // Elements
+    const username = document.getElementById('username');
+    const phone = document.getElementById('phone');
+    const password = document.getElementById('password');
+    const confirm = document.getElementById('confirm');
+    const terms = document.getElementById('terms');
+    const meterFill = document.getElementById('meterFill');
+    const strengthText = document.getElementById('strengthText');
+    const confirmText = document.getElementById('confirmText');
+    const formAlert = document.getElementById('formAlert');
+    const submitBtn = document.getElementById('submitBtn');
+    const form = document.getElementById('signupForm');
+
+    // Allow only digits, spaces, + and dashes for phone input
+    phone.addEventListener('input', () => {
+      phone.value = phone.value.replace(/[^0-9+\-\s]/g, '');
+    });
+
+    // Show/hide password
+    document.getElementById('showPw').addEventListener('change', (e) => {
+      const type = e.target.checked ? 'text' : 'password';
+      password.type = type;
+      confirm.type = type;
+    });
+
+    // Password strength meter
+    function scorePassword(pw){
+      let score = 0;
+      if (!pw) return 0;
+      if (pw.length >= 8) score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+      if (/\d/.test(pw)) score++;
+      if (/[^A-Za-z0-9]/.test(pw)) score++; // symbol
+      return Math.min(score, 4);
+    }
+    function updateStrength(){
+      const s = scorePassword(password.value);
+      meterFill.className = s ? `strength-${s}` : '';
+      meterFill.style.width = `${(s/4)*100}%`;
+      const labels = ['Too weak','Weak','Good','Strong'];
+      strengthText.textContent = s ? labels[s-1] : 'Use 8+ chars with letters, numbers & symbols.';
+    }
+    password.addEventListener('input', updateStrength);
+    updateStrength();
+
+    // Confirm password match text
+    function updateConfirm(){
+      const ok = confirm.value && confirm.value === password.value;
+      confirmText.textContent = confirm.value ? (ok ? 'Passwords match.' : 'Passwords do not match.') : '';
+      confirmText.style.color = ok ? 'var(--success)' : 'var(--danger)';
+      return ok;
+    }
+    confirm.addEventListener('input', updateConfirm);
+
+    // Utility: enable/disable entire form
+    function setFormDisabled(disabled){
+      form.querySelectorAll('input,button,select,textarea').forEach(el => {
+        if (el.id !== 'themeToggle') el.disabled = disabled;
+      });
+      form.setAttribute('aria-busy', disabled ? 'true' : 'false');
+    }
+
+    // Submit handler -> /api/auth/signup (Flask blueprint)
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formAlert.classList.add('d-none');
+
+      const u = username.value.trim();
+      const ph = phone.value.trim();
+      const pw = password.value;
+      const okConfirm = updateConfirm();
+
+      if (!u || !ph || !pw || !okConfirm || !terms.checked) {
+        showToast('Please complete all required fields.');
+        return;
+      }
+      if (!/^[A-Za-z0-9_]{3,24}$/.test(u)) {
+        showToast('Username must be 3–24 chars (letters, numbers, underscore).');
+        return;
+      }
+      if (!/^\+?[0-9\-\s]{7,20}$/.test(ph)) {
+        showToast('Enter a valid phone number with country code.');
+        return;
+      }
+      if (scorePassword(pw) < 2) {
+        showToast('Please use a stronger password.');
+        return;
+      }
+
+      const payload = { username: u, phone: ph, password: pw };
+
+      // Loading state (spinner)
+      submitBtn.classList.add('btn-progress');
+      setFormDisabled(true);
+
+      try {
+        const res = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          // Backend returns { error: "..." }
+          const msg = data.error || data.message || `Signup failed (${res.status})`;
+          throw new Error(msg);
+        }
+
+        // Success → turn button green with check mark briefly, then redirect
+        submitBtn.classList.remove('btn-progress');
+        submitBtn.classList.add('btn-success-state');
+        submitBtn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Created!';
+        showToast('Account created successfully!');
+
+        // Redirect after a short success state
+        setTimeout(() => { window.location.href = '/signin'; }, 1000);
+
+      } catch (err) {
+        // Restore button & form
+        submitBtn.classList.remove('btn-progress', 'btn-success-state');
+        submitBtn.innerHTML = '<span class="btn-text"><i class="bi bi-person-check me-1"></i> Create account</span><span class="spinner-border spinner-border-sm me-2 btn-spinner" role="status" aria-hidden="true"></span>';
+
+        formAlert.textContent = err.message || 'Something went wrong.';
+        formAlert.className = 'alert alert-danger';
+        formAlert.classList.remove('d-none');
+        showToast('Could not create account.');
+        setFormDisabled(false);
+      }
+    });
+
+    // Accessibility: focus styles for keyboard nav (optional nicety)
+    document.body.addEventListener('keyup', (e) => {
+      if (e.key === 'Tab') document.body.classList.add('user-is-tabbing');
+    }, { once: true });
+  </script>
+</body>
+</html>

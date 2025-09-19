@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin • TrafficWatch</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="icon" href="/favicon.ico" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <style>
+    :root{ --brand:#0ea5e9; --brand-dark:#0369a1; --ink:#0f172a; --muted:#64748b; --bg:#f8fafc; --card:#ffffff; --radius:1.25rem; }
+    html,body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+    .btn-brand{background:var(--brand);border-color:var(--brand);} .btn-brand:hover{background:var(--brand-dark);border-color:var(--brand-dark);}
+    .badge-soft{background:rgba(14,165,233,.12); color:var(--brand);}
+    .card{border:0;border-radius:var(--radius);background:var(--card);}
+    .shadow-soft{box-shadow:0 10px 30px rgba(2,6,23,.08);}
+    .table thead th{white-space:nowrap}
+    .table td, .table th{vertical-align:middle}
+    .btn-spinner{display:none;margin-right:.5rem}
+    .is-loading .btn-spinner{display:inline-block}
+    .is-loading .btn-text{display:none}
+    html[data-theme="dark"]{--ink:#e5e7eb; --muted:#94a3b8; --bg:#0b1220; --card:#0f172a;}
+    html[data-theme="dark"] body{background:var(--bg); color:var(--ink);} html[data-theme="dark"] .card{background:var(--card);}
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg bg-body border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/admin">
+        <i class="bi bi-traffic-cone-fill text-warning"></i> TrafficWatch
+        <span class="badge badge-soft ms-2">Admin</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div id="nav" class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+          <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/incidents"><i class="bi bi-exclamation-octagon me-1"></i>Incidents</a></li>
+          <li class="nav-item">
+            <button id="themeToggle" class="btn btn-outline-secondary"><i class="bi bi-moon-stars"></i></button>
+          </li>
+          <li class="nav-item"><a class="btn btn-outline-secondary" href="/logout"><i class="bi bi-box-arrow-right"></i> Sign out</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-3 pb-5">
+    <!-- Overview -->
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card shadow-soft">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted">Users</div>
+              <div id="ov_users" class="h3 fw-bold mb-0">—</div>
+            </div>
+            <i class="bi bi-people h1 text-secondary"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-soft">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted">Incidents</div>
+              <div id="ov_incidents" class="h3 fw-bold mb-0">—</div>
+            </div>
+            <i class="bi bi-exclamation-triangle h1 text-warning"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-soft">
+          <div class="card-body d-flex align-items-center justify-content-between">
+            <div>
+              <div class="text-muted">Subscriptions</div>
+              <div id="ov_subs" class="h3 fw-bold mb-0">—</div>
+            </div>
+            <i class="bi bi-bell h1 text-primary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-pills mt-4" id="adminTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="incidents-tab" data-bs-toggle="pill" data-bs-target="#incidentsPane" type="button" role="tab">Incidents</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="users-tab" data-bs-toggle="pill" data-bs-target="#usersPane" type="button" role="tab">Users</button>
+      </li>
+    </ul>
+
+    <div class="tab-content mt-3">
+      <!-- Incidents pane -->
+      <div class="tab-pane fade show active" id="incidentsPane" role="tabpanel">
+        <div class="card shadow-soft">
+          <div class="card-body">
+            <form id="f_inc" class="row g-2 align-items-end mb-2">
+              <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input id="i_q" class="form-control" placeholder="Title, note, city…">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Type</label>
+                <select id="i_kind" class="form-select">
+                  <option value="">All</option>
+                  <option value="accident">Accident</option>
+                  <option value="congestion">Congestion</option>
+                  <option value="roadworks">Roadworks</option>
+                  <option value="floods">Floods</option>
+                  <option value="robbery">Robbery</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">City</label>
+                <input id="i_city" class="form-control" placeholder="Accra, Kumasi…">
+              </div>
+              <div class="col-md-2 d-grid">
+                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-funnel me-1"></i> Apply</button>
+              </div>
+            </form>
+
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead>
+                  <tr>
+                    <th>Title</th><th>Type</th><th>City</th><th>When</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inc_tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between">
+              <small id="inc_info" class="text-muted"></small>
+              <div class="btn-group">
+                <button id="inc_prev" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left"></i></button>
+                <button id="inc_next" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-right"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users pane -->
+      <div class="tab-pane fade" id="usersPane" role="tabpanel">
+        <div class="card shadow-soft">
+          <div class="card-body">
+            <form id="f_usr" class="row g-2 align-items-end mb-2">
+              <div class="col-md-6">
+                <label class="form-label">Search</label>
+                <input id="u_q" class="form-control" placeholder="Username or phone…">
+              </div>
+              <div class="col-md-2 d-grid">
+                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-funnel me-1"></i> Apply</button>
+              </div>
+            </form>
+
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead>
+                  <tr>
+                    <th>Username</th><th>Phone</th><th>Role</th><th>Joined</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usr_tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between">
+              <small id="usr_info" class="text-muted"></small>
+              <div class="btn-group">
+                <button id="usr_prev" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left"></i></button>
+                <button id="usr_next" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-right"></i></button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Confirm modal -->
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="c_title" class="modal-title">Confirm action</h5>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div id="c_body" class="modal-body">Are you sure?</div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button id="c_ok" class="btn btn-danger">
+            <span class="spinner-border spinner-border-sm btn-spinner" role="status" aria-hidden="true"></span>
+            <span class="btn-text">Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="toaster" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="toastBody">Action complete.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Theme
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+    (function(){ const t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+
+    // Toast
+    const toastEl = document.getElementById('toaster');
+    const toastBody = document.getElementById('toastBody');
+    const showToast = (msg) => { toastBody.textContent = msg; new bootstrap.Toast(toastEl, { delay: 2200 }).show(); };
+
+    // Overview
+    async function loadOverview(){
+      const res = await fetch('/api/admin/overview'); if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById('ov_users').textContent = d.users ?? '—';
+      document.getElementById('ov_incidents').textContent = d.incidents ?? '—';
+      document.getElementById('ov_subs').textContent = d.subscriptions ?? '—';
+    }
+
+    // Incidents table
+    let i_page=1, i_limit=10, i_pages=1;
+    async function loadInc(){
+      const params = new URLSearchParams({
+        page:i_page, limit:i_limit,
+        q: document.getElementById('i_q').value.trim(),
+        kind: document.getElementById('i_kind').value,
+        city: document.getElementById('i_city').value.trim()
+      });
+      const res = await fetch('/api/admin/incidents?' + params.toString());
+      if (!res.ok){ showToast('Failed to load incidents'); return; }
+      const data = await res.json();
+      const tb = document.getElementById('inc_tbody'); tb.innerHTML='';
+      (data.items||[]).forEach(x => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="fw-semibold">${x.title || '—'}</div>
+            <div class="text-muted small">${x.note || ''}</div>
+          </td>
+          <td class="text-capitalize">${x.kind || ''}</td>
+          <td>${x.city || ''}</td>
+          <td>${x.created_at ? new Date(x.created_at).toLocaleString() : ''}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-danger" data-id="${x.id}" data-type="incident">
+              <i class="bi bi-trash"></i> Delete
+            </button>
+          </td>
+        `;
+        tr.querySelector('button[data-type="incident"]').addEventListener('click', () => confirmDelete('incident', x.id, x.title));
+        tb.appendChild(tr);
+      });
+      i_pages = data.pages || 1;
+      document.getElementById('inc_prev').disabled = i_page<=1;
+      document.getElementById('inc_next').disabled = i_page>=i_pages;
+      document.getElementById('inc_info').textContent = `Page ${data.page} of ${data.pages || 1} • ${data.total || 0} total`;
+    }
+    document.getElementById('f_inc').addEventListener('submit', (e)=>{e.preventDefault(); i_page=1; loadInc();});
+    document.getElementById('inc_prev').addEventListener('click', ()=>{ if(i_page>1){ i_page--; loadInc(); }});
+    document.getElementById('inc_next').addEventListener('click', ()=>{ if(i_page<i_pages){ i_page++; loadInc(); }});
+
+    // Users table
+    let u_page=1, u_limit=10, u_pages=1;
+    async function loadUsers(){
+      const params = new URLSearchParams({
+        page:u_page, limit:u_limit,
+        q: document.getElementById('u_q').value.trim()
+      });
+      const res = await fetch('/api/admin/users?' + params.toString());
+      if (!res.ok){ showToast('Failed to load users'); return; }
+      const data = await res.json();
+      const tb = document.getElementById('usr_tbody'); tb.innerHTML='';
+      (data.items||[]).forEach(x => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="fw-semibold">${x.username || ''}</td>
+          <td>${x.phone || ''}</td>
+          <td><span class="badge ${x.role==='admin'?'text-bg-dark':'text-bg-secondary'}">${x.role || 'user'}</span></td>
+          <td>${x.created_at ? new Date(x.created_at).toLocaleString() : ''}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-danger" data-id="${x.id}" data-type="user">
+              <i class="bi bi-person-x"></i> Delete
+            </button>
+          </td>
+        `;
+        tr.querySelector('button[data-type="user"]').addEventListener('click', () => confirmDelete('user', x.id, x.username));
+        tb.appendChild(tr);
+      });
+      u_pages = data.pages || 1;
+      document.getElementById('usr_prev').disabled = u_page<=1;
+      document.getElementById('usr_next').disabled = u_page>=u_pages;
+      document.getElementById('usr_info').textContent = `Page ${data.page} of ${data.pages || 1} • ${data.total || 0} total`;
+    }
+    document.getElementById('f_usr').addEventListener('submit', (e)=>{e.preventDefault(); u_page=1; loadUsers();});
+    document.getElementById('usr_prev').addEventListener('click', ()=>{ if(u_page>1){ u_page--; loadUsers(); }});
+    document.getElementById('usr_next').addEventListener('click', ()=>{ if(u_page<u_pages){ u_page++; loadUsers(); }});
+
+    // Confirm delete
+    const cModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+    const cTitle = document.getElementById('c_title');
+    const cBody  = document.getElementById('c_body');
+    const cOk    = document.getElementById('c_ok');
+    let delTarget = { type:null, id:null };
+
+    function confirmDelete(type, id, label){
+      delTarget = { type, id };
+      cTitle.textContent = `Delete ${type === 'user' ? 'user' : 'incident'}`;
+      cBody.textContent  = `Are you sure you want to delete “${label || id}”? This cannot be undone.`;
+      cOk.classList.remove('is-loading'); cOk.disabled = false;
+      cModal.show();
+    }
+
+    cOk.addEventListener('click', async () => {
+      if (!delTarget.id) return;
+      try {
+        cOk.classList.add('is-loading'); cOk.disabled = true;
+        const url = delTarget.type === 'user'
+          ? `/api/admin/users/${delTarget.id}`
+          : `/api/admin/incidents/${delTarget.id}`;
+        const res = await fetch(url, { method:'DELETE' });
+        if (!res.ok){
+          const err = await res.json().catch(()=>({}));
+          throw new Error(err.error || 'Delete failed');
+        }
+        cModal.hide();
+        showToast('Deleted');
+        // refresh the active pane
+        if (delTarget.type === 'user') loadUsers(); else loadInc();
+        loadOverview();
+      } catch (e) {
+        showToast(e.message || 'Could not delete');
+      } finally {
+        cOk.classList.remove('is-loading'); cOk.disabled = false;
+      }
+    });
+
+    // Init
+    loadOverview();
+    loadInc();
+    loadUsers();
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sign in • TrafficWatch</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Sign in to TrafficWatch to report incidents and get traffic alerts." />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="icon" href="/favicon.ico" />
+
+  <!-- OG -->
+  <meta property="og:title" content="Sign in • TrafficWatch" />
+  <meta property="og:description" content="Report incidents, see live congestion, and get route alerts." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=1200&auto=format&fit=crop" />
+
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{ --brand:#0ea5e9; --brand-dark:#0369a1; --ink:#0f172a; --muted:#64748b; --bg:#f8fafc; --card:#ffffff; --radius:1.25rem; }
+    html,body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+    .btn-brand{background:var(--brand);border-color:var(--brand);} .btn-brand:hover{background:var(--brand-dark);border-color:var(--brand-dark);}
+    .shadow-soft{box-shadow:0 10px 30px rgba(2,6,23,.08);} .card{border:0;border-radius:var(--radius);background:var(--card);}
+    .link-muted{color:var(--muted);text-decoration:none} .link-muted:hover{color:var(--ink)}
+    .min-vh-90{min-height:90vh}
+    .bg-hero{
+      background-image:
+        linear-gradient(rgba(2,6,23,.35), rgba(2,6,23,.45)),
+        url("https://images.unsplash.com/photo-1485463611174-f302f6a5c1c9?q=80&w=1600&auto=format&fit=crop");
+      background-size:cover;background-position:center;
+    }
+    .brand-badge{background:rgba(14,165,233,.12);color:var(--brand);border-radius:999px;padding:.35rem .7rem;font-weight:600;}
+    .form-floating>.form-control:focus{border-color:var(--brand); box-shadow:0 0 0 .2rem rgba(14,165,233,.25)}
+    html[data-theme="dark"]{--ink:#e5e7eb; --muted:#94a3b8; --bg:#0b1220; --card:#0f172a;}
+    html[data-theme="dark"] body{background:var(--bg); color:var(--ink);}
+  </style>
+</head>
+<body>
+  <!-- Nav -->
+  <nav class="navbar bg-body border-bottom">
+    <div class="container">
+      <a href="/" class="navbar-brand fw-bold d-flex align-items-center gap-2">
+        <i class="bi bi-traffic-cone-fill text-warning"></i> TrafficWatch
+        <span class="brand-badge d-none d-sm-inline">Beta</span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a href="/" class="btn btn-outline-secondary btn-sm d-none d-sm-inline"><i class="bi bi-arrow-left"></i> Back</a>
+        <button id="themeToggle" class="btn btn-outline-secondary btn-sm"><i class="bi bi-moon-stars"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-lg-5">
+    <div class="row g-4 align-items-stretch min-vh-90">
+      <!-- Left: Hero images -->
+      <div class="col-lg-6 order-lg-2">
+        <div class="h-100 rounded-4 bg-hero shadow-soft position-relative overflow-hidden">
+          <div class="position-absolute bottom-0 start-0 p-3 p-lg-4 text-white">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-success"><i class="bi bi-broadcast-pin"></i> Live</span>
+              <small>Real-time traffic & incidents</small>
+            </div>
+            <h3 class="fw-bold">Welcome back—let’s hit the road</h3>
+            <p class="mb-0">Sign in to share updates and get alerts for your routes.</p>
+          </div>
+        </div>
+        <div class="row g-3 mt-2">
+          <div class="col-6">
+            <img class="rounded-4 shadow-soft w-100" alt="Roadworks"
+                 src="https://images.unsplash.com/photo-1518459031867-a89b944bffe0?q=80&w=800&auto=format&fit=crop" loading="lazy">
+          </div>
+          <div class="col-6">
+            <img class="rounded-4 shadow-soft w-100" alt="City traffic"
+                 src="https://images.unsplash.com/photo-1501706362039-c06b2d715385?q=80&w=800&auto=format&fit=crop" loading="lazy">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Form -->
+      <div class="col-lg-6 order-lg-1">
+        <div class="card shadow-soft h-100">
+          <div class="card-body p-4 p-lg-5">
+            <div class="mb-3">
+              <span class="brand-badge"><i class="bi bi-box-arrow-in-right me-1"></i> Sign in</span>
+            </div>
+            <h1 class="h3 fw-bold">Good to see you again</h1>
+            <p class="text-muted">New here? <a href="/signup" class="link-muted">Create an account</a></p>
+
+            <!-- Server-side form: posts to /auth/signin -->
+            <form id="signinForm" action="/auth/signin" method="POST" novalidate>
+              <div class="row g-3">
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input type="text" id="identifier" name="identifier" class="form-control"
+                           placeholder="Username or phone" required value="{{ identifier or '' }}" />
+                    <label for="identifier">Username or phone</label>
+                  </div>
+                  <div class="form-text">Use your username (e.g., <em>kojo_dev</em>) or phone (e.g., +233 54 123 4567).</div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-floating">
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Password" required minlength="8" />
+                    <label for="password">Password</label>
+                  </div>
+                  <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="showPw">
+                    <label class="form-check-label" for="showPw">Show password</label>
+                  </div>
+                </div>
+
+                <div class="col-12 d-flex justify-content-between align-items-center">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                    <label class="form-check-label" for="remember">Remember me</label>
+                  </div>
+                  <a href="#" class="link-muted">Forgot password?</a>
+                </div>
+
+                <div class="col-12">
+                  <div id="formAlert" class="alert {{ 'alert-danger' if error else 'd-none' }}" role="alert">
+                    {{ error or '' }}
+                  </div>
+                </div>
+
+                <div class="col-12 d-grid">
+                  <button class="btn btn-brand text-white py-2" type="submit">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign in
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <hr class="my-4">
+            <div class="small text-muted">
+              We’ll use your credentials to keep your reports secure. By signing in you agree to our Terms and Privacy Policy.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-top py-4">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="text-muted">© <span id="year"></span> TrafficWatch</div>
+      <a href="/" class="link-muted">← Back to home</a>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="toaster" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="toastBody">Action complete.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const current = localStorage.getItem('theme');
+    if (current) document.documentElement.setAttribute('data-theme', current);
+    themeToggle.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+
+    // Show/hide password
+    const pwEl = document.getElementById('password');
+    document.getElementById('showPw').addEventListener('change', (e) => {
+      pwEl.type = e.target.checked ? 'text' : 'password';
+    });
+
+    // Clean phone-ish input characters but still allow usernames
+    const idEl = document.getElementById('identifier');
+    idEl.addEventListener('input', () => {
+      const v = idEl.value;
+      if (v.startsWith('+') || /\d/.test(v)) {
+        idEl.value = v.replace(/[^0-9+\-\sA-Za-z_]/g, '');
+      }
+    });
+  </script>
+</body>
+</html>

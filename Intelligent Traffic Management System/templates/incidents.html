@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Incidents • TrafficWatch</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Browse and post traffic incidents near you." />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="icon" href="/favicon.ico" />
+
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{ --brand:#0ea5e9; --brand-dark:#0369a1; --ink:#0f172a; --muted:#64748b; --bg:#f8fafc; --card:#ffffff; --radius:1.25rem; }
+    html,body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+    .btn-brand{background:var(--brand);border-color:var(--brand);} .btn-brand:hover{background:var(--brand-dark);border-color:var(--brand-dark);}
+    .shadow-soft{box-shadow:0 10px 30px rgba(2,6,23,.08);}
+    .card{border:0;border-radius:var(--radius);background:var(--card);}
+    .map-wrap{height:42vh; position:relative} #map{height:100%;width:100%}
+    .map-tools{position:absolute; top:.75rem; left:.75rem; z-index:1000; display:flex; gap:.5rem}
+    .badge-soft{background:rgba(14,165,233,.12); color:var(--brand);}
+    html[data-theme="dark"]{--ink:#e5e7eb; --muted:#94a3b8; --bg:#0b1220; --card:#0f172a;}
+    html[data-theme="dark"] body{background:var(--bg); color:var(--ink);} html[data-theme="dark"] .card{background:var(--card);}
+    .cursor-pointer{cursor:pointer}
+    .img-cover{object-fit:cover;width:100%;height:220px}
+    .btn-spinner{display:none;margin-right:.5rem}
+    .is-loading .btn-spinner{display:inline-block}
+    .is-loading .btn-text{display:none}
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg bg-body border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/dashboard">
+        <i class="bi bi-traffic-cone-fill text-warning"></i> TrafficWatch
+        <span class="badge badge-soft ms-2">Incidents</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div id="nav" class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+          <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link active" href="/incidents"><i class="bi bi-exclamation-octagon me-1"></i>Incidents</a></li>
+          <li class="nav-item">
+            <button id="themeToggle" class="btn btn-outline-secondary"><i class="bi bi-moon-stars"></i></button>
+          </li>
+          <li class="nav-item">
+            <button class="btn btn-brand text-white" data-bs-toggle="modal" data-bs-target="#addModal">
+              <i class="bi bi-plus-circle me-1"></i> Add Incident
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Map -->
+  <div class="container py-3">
+    <div class="map-wrap rounded-4 shadow-soft" id="map">
+      <div class="map-tools">
+        <button id="locateMain" class="btn btn-outline-secondary btn-sm" title="Use my location"><i class="bi bi-crosshair"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters + List -->
+  <div class="container pb-5">
+    <div class="card shadow-soft mt-3">
+      <div class="card-body">
+        <form id="filters" class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label">Search</label>
+            <input id="f_q" class="form-control" placeholder="Title, description, city…" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Type</label>
+            <select id="f_kind" class="form-select">
+              <option value="">All</option>
+              <option value="accident">Accident</option>
+              <option value="congestion">Congestion</option>
+              <option value="roadworks">Roadworks</option>
+              <option value="floods">Floods</option>
+              <option value="robbery">Robbery</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">City</label>
+            <input id="f_city" class="form-control" placeholder="Accra, Kumasi…" />
+          </div>
+          <div class="col-md-2 d-grid">
+            <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-funnel me-1"></i> Apply</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-3">
+      <h5 class="fw-bold mb-0">Latest incidents</h5>
+      <div class="btn-group">
+        <button id="prevBtn" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left"></i></button>
+        <button id="nextBtn" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </div>
+
+    <div id="grid" class="row g-3 mt-1"></div>
+    <div id="empty" class="text-muted py-4 d-none">No incidents found.</div>
+  </div>
+
+  <!-- Add Incident Modal -->
+  <div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <form class="modal-content" id="addForm" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-plus-circle me-1"></i> Post an incident</h5>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <div class="form-floating mb-3">
+                <input class="form-control" id="i_title" name="title" placeholder="Short title" required />
+                <label for="i_title">Title</label>
+              </div>
+
+              <div class="form-floating mb-3">
+                <textarea class="form-control" id="i_note" name="note" placeholder="Describe what happened" style="height:100px"></textarea>
+                <label for="i_note">Description (optional)</label>
+              </div>
+
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <div class="form-floating">
+                    <input class="form-control" id="i_city" name="city" placeholder="City" />
+                    <label for="i_city">City (optional)</label>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Photo (optional)</label>
+                  <input type="file" id="i_file" name="photo" class="form-control" accept="image/*" />
+                  <div class="form-text">JPG/PNG/WebP up to 10MB.</div>
+                </div>
+              </div>
+
+              <div class="mt-3 small text-muted">
+                Click the small map to set the location, or use the buttons to auto-fill coordinates.
+              </div>
+            </div>
+
+            <div class="col-md-5">
+              <div class="row g-2">
+                <div class="col-6">
+                  <div class="form-floating">
+                    <select id="i_kind" name="kind" class="form-select">
+                      <option value="accident">Accident</option>
+                      <option value="congestion">Congestion</option>
+                      <option value="roadworks">Roadworks</option>
+                      <option value="floods">Floods</option>
+                      <option value="robbery">Robbery</option>
+                      <option value="other" selected>Other</option>
+                    </select>
+                    <label for="i_kind">Type</label>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="form-floating">
+                    <input type="number" step="0.1" min="0.1" max="1.0" id="i_weight" name="weight" class="form-control" value="0.7" />
+                    <label for="i_weight">Heat weight (0.1–1.0)</label>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="form-floating">
+                    <input type="number" step="0.000001" id="i_lat" name="lat" class="form-control" placeholder="Lat" required />
+                    <label for="i_lat">Latitude</label>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="form-floating">
+                    <input type="number" step="0.000001" id="i_lng" name="lng" class="form-control" placeholder="Lng" required />
+                    <label for="i_lng">Longitude</label>
+                  </div>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                  <button class="btn btn-outline-secondary w-100" type="button" id="useMyLocation">
+                    <i class="bi bi-crosshair me-1"></i> Use my location
+                  </button>
+                  <button class="btn btn-outline-secondary w-100" type="button" id="useMapCenter">
+                    <i class="bi bi-geo-alt me-1"></i> Use map center
+                  </button>
+                </div>
+              </div>
+
+              <div class="rounded-4 border mt-2" style="height:220px; overflow:hidden">
+                <div id="miniMap" style="height:100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div id="formAlert" class="alert d-none mb-0" role="alert"></div>
+          <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button id="submitIncident" class="btn btn-brand text-white" type="submit">
+            <span class="spinner-border spinner-border-sm btn-spinner" role="status" aria-hidden="true"></span>
+            <span class="btn-text"><i class="bi bi-send me-1"></i> Submit</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Incident Modal -->
+  <div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="v_title" class="modal-title">Incident</h5>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <img id="v_img" class="img-fluid rounded-4 mb-3 d-none" alt="Incident image">
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <span id="v_kind" class="badge text-bg-secondary"></span>
+            <span id="v_city" class="badge text-bg-light text-dark"></span>
+            <span id="v_time" class="badge text-bg-light text-dark"></span>
+          </div>
+          <p id="v_note" class="mb-0 text-secondary"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="v_subscribe" class="btn btn-outline-primary">
+            <span class="spinner-border spinner-border-sm btn-spinner" role="status" aria-hidden="true"></span>
+            <span class="btn-text"><i class="bi bi-bell"></i> Subscribe</span>
+          </button>
+          <button id="v_openMap" class="btn btn-outline-secondary"><i class="bi bi-map"></i> Open on map</button>
+          <button class="btn btn-brand text-white" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="toaster" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="toastBody">Action complete.</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Theme toggle
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+    (function restoreTheme(){ const t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); })();
+
+    // Toast helper
+    const toastEl = document.getElementById('toaster');
+    const toastBody = document.getElementById('toastBody');
+    const showToast = (msg) => { toastBody.textContent = msg; new bootstrap.Toast(toastEl, { delay: 2200 }).show(); };
+
+    // Map
+    const defaultCenter = { lat: 5.6037, lng: -0.1870 }; // Accra
+    let map = L.map('map').setView([defaultCenter.lat, defaultCenter.lng], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    let markers = L.layerGroup().addTo(map);
+
+    // "Locate me" on main map
+    document.getElementById('locateMain').addEventListener('click', () => {
+      if (!navigator.geolocation) return showToast('Geolocation not supported');
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude } = pos.coords;
+        map.setView([latitude, longitude], 15);
+        L.marker([latitude, longitude]).addTo(markers).bindPopup('You are here').openPopup();
+      }, () => showToast('Could not get location'), { enableHighAccuracy: true, timeout: 8000 });
+    });
+
+    // Mini map inside modal
+    let miniMap, miniMarker;
+
+    // Filters/pagination
+    let page = 1, limit = 12;
+    let currentItems = []; // cache for "View" modal
+    const subscribedSet = new Set(); // client-side remember (optimistic)
+
+    async function loadIncidents(){
+      const params = new URLSearchParams({
+        page, limit,
+        q: document.getElementById('f_q').value.trim(),
+        kind: document.getElementById('f_kind').value,
+        city: document.getElementById('f_city').value.trim()
+      });
+      const res = await fetch(`/api/incidents?${params.toString()}`);
+      const data = await res.json();
+      currentItems = data.items || [];
+      renderGrid(currentItems);
+      renderMarkers(currentItems);
+      toggleEmpty(!!currentItems.length);
+      document.getElementById('prevBtn').disabled = page <= 1;
+      document.getElementById('nextBtn').disabled = page >= (data.pages || 1);
+    }
+
+    function renderGrid(items){
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      items.forEach(x => {
+        const badge = ({accident:'danger', congestion:'success', roadworks:'warning', floods:'primary', robbery:'dark'})[x.kind] || 'secondary';
+        const isSub = subscribedSet.has(x.id);
+        const col = document.createElement('div');
+        col.className = 'col-md-6 col-lg-4';
+        col.innerHTML = `
+          <article class="card h-100 shadow-soft">
+            ${x.photo_url ? `<img class="card-img-top img-cover" src="${x.photo_url}" alt="Incident image" loading="lazy">` : ''}
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex align-items-center justify-content-between">
+                <span class="badge text-bg-${badge} text-capitalize">${x.kind}</span>
+                <small class="text-muted">${x.created_at ? new Date(x.created_at).toLocaleString() : ''}</small>
+              </div>
+              <h6 class="fw-bold mt-2">${x.title || '—'}</h6>
+              <p class="text-secondary mb-2 flex-grow-1">${x.note || ''}</p>
+              <div class="d-flex align-items-center justify-content-between">
+                <div class="text-muted"><i class="bi bi-geo-alt me-1"></i>${x.city || ''}</div>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-secondary" data-id="${x.id}" data-action="view"><i class="bi bi-eye"></i> View</button>
+                  <button class="btn btn-sm btn-outline-secondary" data-id="${x.id}" data-action="map" title="Open on map"><i class="bi bi-map"></i></button>
+                  <button class="btn btn-sm ${isSub ? 'btn-success' : 'btn-outline-primary'}" data-id="${x.id}" data-action="subscribe">
+                    <span class="spinner-border spinner-border-sm btn-spinner" role="status" aria-hidden="true"></span>
+                    <span class="btn-text"><i class="bi bi-bell${isSub ? '-fill' : ''}"></i> ${isSub ? 'Subscribed' : 'Subscribe'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+        const viewBtn = col.querySelector('button[data-action="view"]');
+        const mapBtn  = col.querySelector('button[data-action="map"]');
+        const subBtn  = col.querySelector('button[data-action="subscribe"]');
+        viewBtn.addEventListener('click', () => openView(x.id));
+        mapBtn.addEventListener('click', () => { if (typeof x.lat==='number' && typeof x.lng==='number') map.setView([x.lat, x.lng], 15); });
+        subBtn.addEventListener('click', () => subscribeIncident(x.id, subBtn));
+        grid.appendChild(col);
+      });
+    }
+
+    function renderMarkers(items){
+      markers.clearLayers();
+      items.forEach(x => {
+        if (typeof x.lat === 'number' && typeof x.lng === 'number') {
+          const color = ({accident:'red', congestion:'green', roadworks:'orange', floods:'blue', robbery:'black'})[x.kind] || 'gray';
+          const m = L.circleMarker([x.lat, x.lng], { radius: 7, color, fillColor: color, fillOpacity: .85 });
+          m.bindPopup(`<b>${x.title || 'Incident'}</b><br>${x.city || ''}<br><small>${x.kind}</small>`);
+          m.on('click', () => openView(x.id));
+          m.addTo(markers);
+        }
+      });
+    }
+
+    function toggleEmpty(hasItems){
+      document.getElementById('empty').classList.toggle('d-none', hasItems);
+    }
+
+    // Filter form
+    document.getElementById('filters').addEventListener('submit', (e) => {
+      e.preventDefault(); page = 1; loadIncidents();
+    });
+    document.getElementById('prevBtn').addEventListener('click', () => { if (page>1){ page--; loadIncidents(); } });
+    document.getElementById('nextBtn').addEventListener('click', () => { page++; loadIncidents(); });
+
+    // Add modal init with mini map + location buttons
+    const addModal = document.getElementById('addModal');
+    addModal.addEventListener('shown.bs.modal', () => {
+      if (!miniMap) {
+        miniMap = L.map('miniMap').setView([defaultCenter.lat, defaultCenter.lng], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(miniMap);
+        miniMap.on('click', (e) => {
+          const { lat, lng } = e.latlng;
+          document.getElementById('i_lat').value = lat.toFixed(6);
+          document.getElementById('i_lng').value = lng.toFixed(6);
+          if (miniMarker) miniMap.removeLayer(miniMarker);
+          miniMarker = L.marker([lat, lng]).addTo(miniMap);
+        });
+      }
+      setTimeout(() => { miniMap.invalidateSize(); }, 200);
+    });
+
+    // Use my location
+    document.getElementById('useMyLocation').addEventListener('click', () => {
+      if (!navigator.geolocation) return showToast('Geolocation not supported');
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude } = pos.coords;
+        document.getElementById('i_lat').value = latitude.toFixed(6);
+        document.getElementById('i_lng').value = longitude.toFixed(6);
+        if (miniMap) {
+          miniMap.setView([latitude, longitude], 16);
+          if (miniMarker) miniMap.removeLayer(miniMarker);
+          miniMarker = L.marker([latitude, longitude]).addTo(miniMap);
+        }
+      }, () => showToast('Could not get location'), { enableHighAccuracy: true, timeout: 8000 });
+    });
+
+    // Use map center (mini map)
+    document.getElementById('useMapCenter').addEventListener('click', () => {
+      if (!miniMap) return;
+      const c = miniMap.getCenter();
+      document.getElementById('i_lat').value = c.lat.toFixed(6);
+      document.getElementById('i_lng').value = c.lng.toFixed(6);
+      if (miniMarker) miniMap.removeLayer(miniMarker);
+      miniMarker = L.marker([c.lat, c.lng]).addTo(miniMap);
+    });
+
+    // Add form submit (multipart with file) + spinner
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formAlert = document.getElementById('formAlert');
+      const submitBtn = document.getElementById('submitIncident');
+      formAlert.classList.add('d-none');
+
+      const fd = new FormData(e.target);
+      const title = (fd.get('title') || '').toString().trim();
+      const lat   = parseFloat(fd.get('lat'));
+      const lng   = parseFloat(fd.get('lng'));
+      const file  = document.getElementById('i_file').files[0];
+
+      if (!title || isNaN(lat) || isNaN(lng)) {
+        formAlert.textContent = 'Please provide title and coordinates.';
+        formAlert.className = 'alert alert-danger';
+        formAlert.classList.remove('d-none');
+        return;
+      }
+      if (file && file.size > 10*1024*1024) {
+        formAlert.textContent = 'Image too large (max 10MB).';
+        formAlert.className = 'alert alert-danger';
+        formAlert.classList.remove('d-none');
+        return;
+      }
+
+      try {
+        submitBtn.classList.add('is-loading'); submitBtn.disabled = true;
+        const res = await fetch('/api/incidents', { method: 'POST', body: fd });
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({}));
+          throw new Error(err.error || `Failed (${res.status})`);
+        }
+        showToast('Incident posted!');
+        bootstrap.Modal.getInstance(addModal).hide();
+        e.target.reset();
+        if (miniMarker) { miniMap.removeLayer(miniMarker); miniMarker = null; }
+        loadIncidents();
+      } catch (err) {
+        formAlert.textContent = err.message || 'Something went wrong.';
+        formAlert.className = 'alert alert-danger';
+        formAlert.classList.remove('d-none');
+      } finally {
+        submitBtn.classList.remove('is-loading'); submitBtn.disabled = false;
+      }
+    });
+
+    // Subscribe flow (card + modal)
+    async function subscribeIncident(id, buttonEl){
+      if (!id) return;
+      try {
+        buttonEl?.classList.add('is-loading'); buttonEl && (buttonEl.disabled = true);
+        const res = await fetch(`/api/incidents/${id}/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({}));
+          throw new Error(err.error || `Subscribe failed (${res.status})`);
+        }
+        subscribedSet.add(id);
+        // reflect on the button
+        if (buttonEl){
+          buttonEl.classList.remove('btn-outline-primary'); buttonEl.classList.add('btn-success');
+          const text = buttonEl.querySelector('.btn-text');
+          if (text){ text.innerHTML = '<i class="bi bi-bell-fill"></i> Subscribed'; }
+        }
+        showToast('Subscribed to incident');
+      } catch (e) {
+        showToast(e.message || 'Could not subscribe');
+      } finally {
+        if (buttonEl){ buttonEl.classList.remove('is-loading'); buttonEl.disabled = false; }
+      }
+    }
+
+    // View modal
+    const viewModalEl = document.getElementById('viewModal');
+    const viewModal = new bootstrap.Modal(viewModalEl);
+    let viewIncidentId = null;
+
+    function openView(id){
+      const x = currentItems.find(it => it.id === id);
+      if (!x) return;
+      viewIncidentId = id;
+      document.getElementById('v_title').textContent = x.title || 'Incident';
+      const kindBadge = ({accident:'danger', congestion:'success', roadworks:'warning', floods:'primary', robbery:'dark'})[x.kind] || 'secondary';
+      const imgEl = document.getElementById('v_img');
+      if (x.photo_url) { imgEl.src = x.photo_url; imgEl.classList.remove('d-none'); } else { imgEl.classList.add('d-none'); imgEl.removeAttribute('src'); }
+      const vKind = document.getElementById('v_kind');
+      vKind.className = `badge text-bg-${kindBadge} text-capitalize`;
+      vKind.textContent = x.kind || 'other';
+      document.getElementById('v_city').textContent = x.city || '';
+      document.getElementById('v_time').textContent = x.created_at ? new Date(x.created_at).toLocaleString() : '';
+      document.getElementById('v_note').textContent = x.note || '';
+
+      // Modal subscribe button state
+      const vSub = document.getElementById('v_subscribe');
+      if (subscribedSet.has(id)){
+        vSub.classList.remove('btn-outline-primary'); vSub.classList.add('btn-success');
+        vSub.querySelector('.btn-text').innerHTML = '<i class="bi bi-bell-fill"></i> Subscribed';
+      } else {
+        vSub.classList.remove('btn-success'); vSub.classList.add('btn-outline-primary');
+        vSub.querySelector('.btn-text').innerHTML = '<i class="bi bi-bell"></i> Subscribe';
+      }
+
+      const btn = document.getElementById('v_openMap');
+      btn.onclick = () => { if (typeof x.lat==='number' && typeof x.lng==='number') map.setView([x.lat, x.lng], 16); viewModal.hide(); };
+      viewModal.show();
+    }
+
+    document.getElementById('v_subscribe').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (!viewIncidentId) return;
+      subscribeIncident(viewIncidentId, btn);
+    });
+
+    // Initial load
+    loadIncidents();
+  </script>
+</body>
+</html>
